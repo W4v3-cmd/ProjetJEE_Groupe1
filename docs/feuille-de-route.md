@@ -63,7 +63,7 @@ Chaque lot a un responsable unique, des tâches à cocher et un critère de fin 
 
 ### L0 — Socle commun
 
-- [ ] Transformer `ProjetJEE` en projet Maven multi-modules (pom parent + modules vides)
+- [V] Transformer `ProjetJEE` en projet Maven multi-modules (pom parent + modules vides)
 - [ ] Créer le module `common` avec les DTO et enums partagés
 - [ ] Figer les contrats d'API (section précédente) dans `docs/api.md`
 - [ ] Workflow GitHub Actions minimal : `./mvnw verify` à chaque PR
