@@ -1,0 +1,98 @@
+# Contrats d'API
+
+Ce fichier décrit comment les microservices communiquent entre eux. Toute modification d'une route ou d'un format de message doit être faite **ici d'abord**, puis dans le code, dans la même Pull Request.
+
+Version actuelle : **partie 1, philosophes gâtés**. Les routes du superviseur (partie 2) et du protocole par jetons (partie 3.3) seront ajoutées au fil du projet.
+
+## Vue d'ensemble
+
+```
+philosopher-service (id 0, port 8081) ─┐
+philosopher-service (id 1, port 8082) ─┼── POST /events ──► monitor-service (port 8080) ──► GET /  (tableau de bord)
+philosopher-service (id 2, port 8083) ─┘
+```
+
+Les philosophes ne communiquent pas entre eux dans la partie 1. Ils envoient seulement leurs événements au moniteur.
+
+## Ports
+
+| Service               | Port               | Exemple                     |
+|-----------------------|--------------------|-----------------------------|
+| `monitor-service`     | 8080               | http://localhost:8080       |
+| `philosopher-service` | 8081 + `id`        | id 0 → 8081, id 4 → 8085    |
+
+## Configuration d'un philosophe
+
+Propriétés lues au démarrage (`application.properties`, surchargeables en ligne de commande) :
+
+| Propriété        | Défaut                  | Rôle                                   |
+|------------------|-------------------------|----------------------------------------|
+| `philosopher.id` | `0`                     | identifiant unique du philosophe       |
+| `server.port`    | `8081`                  | port HTTP de l'instance                |
+| `monitor.url`    | `http://localhost:8080` | adresse du `monitor-service`           |
+
+Lancer le philosophe n°2 :
+
+```bash
+java -jar philosopher-service/target/philosopher-service-0.0.1-SNAPSHOT.jar \
+     --philosopher.id=2 --server.port=8083
+```
+
+## monitor-service
+
+### `POST /events`
+
+Un philosophe signale un changement d'état.
+
+**Corps de la requête** (`Content-Type: application/json`), correspond au record `com.projetjee.common.Event` :
+
+```json
+{
+  "philosopherId": 2,
+  "type": "EATING",
+  "clock": 17,
+  "timestamp": "2026-11-22T17:30:00Z"
+}
+```
+
+| Champ           | Type                         | Description                                                                 |
+|-----------------|------------------------------|-----------------------------------------------------------------------------|
+| `philosopherId` | entier ≥ 0                   | identifiant du philosophe émetteur                                          |
+| `type`          | `HUNGRY` \| `EATING` \| `DONE` | événement (voir cycle ci-dessous)                                           |
+| `clock`         | entier ≥ 1                   | horloge logique locale du philosophe, incrémentée **avant** chaque envoi    |
+| `timestamp`     | date ISO-8601 (UTC)          | heure réelle d'émission, utilisée **uniquement pour l'affichage**           |
+
+**Réponses**
+
+| Code              | Cas                                         |
+|-------------------|---------------------------------------------|
+| `202 Accepted`    | événement enregistré, pas de corps          |
+| `400 Bad Request` | JSON invalide ou champ manquant             |
+
+**Cycle d'un philosophe et événements émis**
+
+```
+Penser ──► HUNGRY ──► EATING ──► (mange) ──► DONE ──► Penser ...
+```
+
+Pour un même philosophe, `clock` augmente de 1 à chaque événement : HUNGRY (n), EATING (n+1), DONE (n+2), HUNGRY (n+3)…
+
+**Règles côté moniteur**
+
+- L'ordre des événements **d'un même philosophe** est reconstruit en triant par `clock`, pas par ordre d'arrivée : deux requêtes HTTP peuvent arriver dans le désordre.
+- Les horloges de deux philosophes différents sont **indépendantes** : on ne peut pas en déduire un ordre entre leurs événements.
+- Un trou dans la suite des `clock` d'un philosophe (par exemple 4 puis 6) signale un événement perdu.
+
+**Règles côté philosophe**
+
+- Si le moniteur ne répond pas, le philosophe journalise l'erreur et **continue sa boucle** : l'indisponibilité du moniteur ne doit jamais bloquer un philosophe.
+
+### `GET /`
+
+Tableau de bord HTML (Thymeleaf) : état courant de chaque philosophe et historique de ses événements trié par `clock`.
+
+## Tous les services
+
+### `GET /actuator/health`
+
+Vérifie qu'une instance est démarrée. Réponse : `{"status":"UP"}`.
