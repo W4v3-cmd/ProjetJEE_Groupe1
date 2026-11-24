@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="refresh" content="2">
+    <title>Dîner des philosophes</title>
+    <style>
+        body { font-family: sans-serif; margin: 24px; background: #f6f6f6; }
+        .grid { display: flex; flex-wrap: wrap; gap: 16px; }
+        .card { background: white; border-radius: 8px; padding: 16px; width: 260px; border-top: 6px solid grey; }
+        .HUNGRY { border-top-color: orange; }
+        .EATING { border-top-color: green; }
+        .DONE   { border-top-color: steelblue; }
+        .history { max-height: 200px; overflow-y: auto; font-size: 13px; }
+        table { width: 100%; border-collapse: collapse; }
+        td { padding: 2px 4px; border-bottom: 1px solid #eee; }
+    </style>
+</head>
+<body>
+<h1>Dîner des philosophes</h1>
+<p>La page se rafraîchit toutes les 2 secondes.</p>
+
+<p th:if="${histories.isEmpty()}">Aucun événement reçu pour l'instant.</p>
+
+<div class="grid">
+    <!-- Une carte par philosophe. histories : Map<id, List<Event>> triée par id -->
+    <div th:each="entry : ${histories}"
+         th:with="events=${entry.value}, last=${entry.value[entry.value.size() - 1]}"
+         th:class="'card ' + ${last.type}">
+
+        <h2 th:text="'Philosophe ' + ${entry.key}">Philosophe 0</h2>
+
+        <!-- L'état courant est donné par le dernier événement (plus grande clock) -->
+        <p th:switch="${last.type.name()}">
+            <strong th:case="'HUNGRY'">[X] A faim</strong>
+            <strong th:case="'EATING'">[V] Mange</strong>
+            <strong th:case="'DONE'">[...] Pense</strong>
+        </p>
+
+        <div class="history">
+            <table>
+                <tr th:each="e : ${events}">
+                    <td th:text="'clock ' + ${e.clock}">clock 1</td>
+                    <td th:text="${e.type}">HUNGRY</td>
+                </tr>
+            </table>
+        </div>
+    </div>
+</div>
+</body>
+</html>

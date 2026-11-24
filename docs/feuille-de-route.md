@@ -63,23 +63,23 @@ Chaque lot a un responsable unique, des tâches à cocher et un critère de fin 
 
 ### L0 — Socle commun
 
-- [ ] Transformer `ProjetJEE` en projet Maven multi-modules (pom parent + modules vides)
-- [ ] Créer le module `common` avec les DTO et enums partagés
-- [ ] Figer les contrats d'API (section précédente) dans `docs/api.md`
-- [ ] Workflow GitHub Actions minimal : `./mvnw verify` à chaque PR
-- [ ] Créer les issues et le tableau GitHub Project
+- [x] Transformer `ProjetJEE` en projet Maven multi-modules (pom parent + modules vides)
+- [x] Créer le module `common` avec les DTO et enums partagés
+- [x] Figer les contrats d'API (section précédente) dans `docs/api.md`
+- [ ] Workflow GitHub Actions minimal : `./mvnw verify` à chaque PR (reporté en L6)
+- [ ] Créer les issues et le tableau GitHub Project (optionnel, non demandé par l'énoncé)
 
 **Fini quand :** `./mvnw verify` passe en CI et chaque module démarre une application vide.
 
 ### L1 — Philosophes gâtés (partie 1)
 
-- [ ] `monitor-service` : `POST /events` avec un stockage thread-safe (`ConcurrentHashMap`)
-- [ ] `monitor-service` : tableau de bord Thymeleaf (état courant de chaque philosophe + historique trié par horloge)
-- [ ] `philosopher-service` : boucle penser/faim/manger dans un thread dédié, durées aléatoires
-- [ ] Horloge logique locale (`AtomicLong`) incrémentée avant chaque événement
-- [ ] Client HTTP vers le moniteur, qui ne fait pas planter le philosophe si le moniteur est indisponible
-- [ ] Script de lancement de N philosophes
-- [ ] Tests : ordre HUNGRY → EATING → DONE et horloge croissante (Mockito), contrôleur du moniteur (`@WebMvcTest`)
+- [x] `monitor-service` : `POST /events` avec un stockage thread-safe (`ConcurrentHashMap`)
+- [x] `monitor-service` : tableau de bord Thymeleaf (état courant de chaque philosophe + historique trié par horloge)
+- [x] `philosopher-service` : boucle penser/faim/manger dans un thread dédié, durées aléatoires
+- [x] Horloge logique locale (`AtomicLong`) incrémentée avant chaque événement
+- [x] Client HTTP vers le moniteur, qui ne fait pas planter le philosophe si le moniteur est indisponible
+- [x] Script de lancement de N philosophes (`ProjetJEE/run.sh`)
+- [x] Tests : ordre HUNGRY → EATING → DONE et horloge croissante (Mockito), contrôleur du moniteur (`@WebMvcTest`)
 
 **Fini quand :** 5 philosophes tournent et le tableau de bord montre plusieurs philosophes qui mangent en même temps.
 
@@ -150,8 +150,8 @@ Répartition proposée pour 5 membres (A à E) : chacun porte un lot principal e
 
 | Lot | Responsable | Relecteur / renfort | Semaines | Charge | Statut |
 | --- | --- | --- | --- | --- | --- |
-| L0 Socle commun | A | B | S1 | Faible | À faire |
-| L1 Philosophes gâtés | B | A | S1–S2 | Moyenne | À faire |
+| L0 Socle commun | A | B | S1 | Faible | Terminé |
+| L1 Philosophes gâtés | B | A | S1–S2 | Moyenne | Terminé |
 | L2 Superviseur naïf | A | D | S2–S3 | Moyenne | À faire |
 | L3 Section critique et verrou | A | D | S3–S4 | Moyenne | À faire |
 | L4 Protocole par jetons | C | D | S2–S6 | Forte | À faire |

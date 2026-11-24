@@ -30,6 +30,9 @@ Propriétés lues au démarrage (`application.properties`, surchargeables en lig
 | `philosopher.id` | `0`                     | identifiant unique du philosophe       |
 | `server.port`    | `8081`                  | port HTTP de l'instance                |
 | `monitor.url`    | `http://localhost:8080` | adresse du `monitor-service`           |
+| `philosopher.min-duration-ms` | `1000`     | durée minimale de réflexion et de repas |
+| `philosopher.max-duration-ms` | `5000`     | durée maximale de réflexion et de repas |
+| `philosopher.autostart`       | `true`     | `false` pour ne pas lancer la boucle (tests) |
 
 Lancer le philosophe n°2 :
 
