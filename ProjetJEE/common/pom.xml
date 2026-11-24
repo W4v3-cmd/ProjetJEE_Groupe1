@@ -11,10 +11,7 @@
 	</parent>
 
 	<artifactId>common</artifactId>
-	<packaging>jar</packaging>
 	<name>common</name>
 	<description>Classes partagées entre les microservices (événements, DTO)</description>
-
-	<!-- Pas de dépendance Spring : ce module ne contient que des classes Java simples -->
 
 </project>

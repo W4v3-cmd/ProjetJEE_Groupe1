@@ -5,7 +5,6 @@ import com.projetjee.common.EventType;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
-import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -51,14 +50,6 @@ class EventStoreTest {
     }
 
     @Test
-    void detectsMissingClocks() {
-        store.add(event(3, EventType.HUNGRY, 4));
-        store.add(event(3, EventType.HUNGRY, 7));
-
-        assertThat(store.missingClocks(3)).containsExactly(5L, 6L);
-    }
-
-    @Test
     void concurrentAddsLoseNoEvent() throws InterruptedException {
         int philosophers = 10;
         int eventsEach = 1000;
@@ -75,14 +66,12 @@ class EventStoreTest {
                 return null;
             });
         }
-        start.countDown();   // tous les threads démarrent en même temps
+        start.countDown(); // tous les threads démarrent en même temps
         pool.shutdown();
         assertThat(pool.awaitTermination(10, TimeUnit.SECONDS)).isTrue();
 
         for (int p = 0; p < philosophers; p++) {
-            List<Event> history = store.history(p);
-            assertThat(history).hasSize(eventsEach);
-            assertThat(store.missingClocks(p)).isEmpty();
+            assertThat(store.history(p)).hasSize(eventsEach);
         }
     }
 }

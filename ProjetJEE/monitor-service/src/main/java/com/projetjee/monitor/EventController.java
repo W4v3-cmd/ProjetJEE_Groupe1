@@ -8,9 +8,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * Reçoit les événements envoyés par les philosophes (contrat : docs/api.md).
- */
+// Contrat de la route : voir docs/api.md
 @RestController
 public class EventController {
 
