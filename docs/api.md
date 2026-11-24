@@ -94,6 +94,64 @@ Pour un même philosophe, `clock` augmente de 1 à chaque événement : HUNGRY (
 
 Tableau de bord HTML (Thymeleaf) : état courant de chaque philosophe et historique de ses événements trié par `clock`.
 
+## supervisor-service
+
+**Partie 2.** Port `8090`. Gère l'état des N fourchettes, numérotées de `0` à `N-1` (propriété `forks.count`).
+Fourchette gauche du philosophe `i` = `i`, fourchette droite = `(i + 1) % N`.
+
+Implémentation **volontairement naïve** : aucun contrôle de cohérence, aucune synchronisation (voir [guide-partie-2.md](guide-partie-2.md)).
+
+### `GET /forks`
+
+État de toutes les fourchettes.
+
+```json
+[
+  {"forkId": 0, "available": false, "holder": 4},
+  {"forkId": 1, "available": true,  "holder": null}
+]
+```
+
+### `GET /forks/{id}`
+
+```json
+{"forkId": 1, "available": true, "holder": null}
+```
+
+| Code            | Cas                       |
+|-----------------|---------------------------|
+| `200 OK`        | fourchette existante      |
+| `404 Not Found` | `id` hors de `[0, N-1]`   |
+
+Le JSON correspond au record `com.projetjee.common.ForkStatus(int forkId, boolean available, Integer holder)`.
+
+### `POST /forks/{id}/acquire?philosopherId={p}`
+
+Le philosophe `p` demande la fourchette `id`. Pas de corps.
+
+| Code            | Cas                                        |
+|-----------------|--------------------------------------------|
+| `200 OK`        | fourchette attribuée à `p`                 |
+| `409 Conflict`  | fourchette déjà tenue, rien n'est modifié  |
+| `404 Not Found` | `id` inexistant                            |
+
+### `POST /forks/{id}/release?philosopherId={p}`
+
+Le philosophe `p` rend la fourchette `id`. Pas de corps.
+
+| Code            | Cas                                                                 |
+|-----------------|---------------------------------------------------------------------|
+| `200 OK`        | **toujours**, même si `p` ne tenait pas la fourchette (naïf)        |
+| `404 Not Found` | `id` inexistant                                                     |
+
+### Configuration du philosophe (partie 2)
+
+| Propriété           | Défaut                  | Rôle                                                   |
+|---------------------|-------------------------|--------------------------------------------------------|
+| `philosopher.mode`  | `free`                  | `free` = partie 1, `supervised` = partie 2             |
+| `philosopher.count` | `5`                     | nombre de philosophes, pour calculer la fourchette droite |
+| `supervisor.url`    | `http://localhost:8090` | adresse du `supervisor-service`                        |
+
 ## Tous les services
 
 ### `GET /actuator/health`
