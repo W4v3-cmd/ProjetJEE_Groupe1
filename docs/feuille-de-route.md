@@ -85,13 +85,17 @@ Chaque lot a un responsable unique, des tâches à cocher et un critère de fin 
 
 ### L2 — Superviseur naïf (partie 2)
 
-- [ ] `supervisor-service` : état des N fourchettes, endpoints disponibilité / acquisition / libération
-- [ ] Philosophe : demande d'abord la fourchette gauche, puis la droite, une par une
-- [ ] Volontairement sans contrôle global ni synchronisation
-- [ ] Jeu de tests qui met en évidence les failles : interblocage (tous prennent la gauche), double attribution par course entre « disponible ? » et « je prends », libération d'une fourchette par un non-détenteur
-- [ ] Section de rapport : failles observées avec traces à l'appui
+Guide pas à pas : [`docs/guide-partie-2.md`](guide-partie-2.md). Contrat d'API déjà figé : [`docs/api.md`](api.md#supervisor-service).
 
-**Fini quand :** chaque faille listée est reproduite par un test.
+- [ ] Étapes 1–3 : `supervisor-service` (`ForkTable` naïf + `ForkController`)
+- [ ] Étape 4 : `SupervisorClient` côté philosophe
+- [ ] Étape 5 : interface `Forks` (`NoForks` / `SupervisedForks`) branchée dans `Philosopher`, partie 1 toujours fonctionnelle
+- [ ] Étape 6 : `./run.sh 5 supervised`
+- [ ] Étape 7 : jeu de tests qui prouve les 5 failles (interblocage, double attribution, libération par un non-détenteur, aucun contrôle de cohérence, superviseur indisponible)
+- [ ] Étape 8 : interblocage observé en vrai, avec capture
+- [ ] Étape 9 : `docs/rapport/partie-2.md`
+
+**Fini quand :** chaque faille listée est reproduite par un test, et la partie 1 fonctionne toujours.
 
 ### L3 — Section critique et verrou (partie 3.1–3.2)
 
