@@ -204,6 +204,32 @@ Avec `philosopher.mode=zookeeper`, chaque fourchette `f` est un verrou distribu�
 |---|---|---|
 | `zookeeper.connect` | `localhost:2181` | adresse du serveur ZooKeeper |
 
+## philosopher-service : Master–Worker sur un graphe
+
+**Partie 5.** Tout philosophe peut être Worker. Celui à qui on envoie une requête `/graph/master/*` joue le rôle de Master, et ses Workers sont les autres philosophes (`philosopher.peers`). Conception et résultats : [rapport/partie-5.md](rapport/partie-5.md).
+
+### Routes du Master
+
+| Route | Paramètres | Réponse |
+|---|---|---|
+| `POST /graph/master/degrees` | `nodes`, `edges`, `seed` (défaut 1), `partitions` (défaut : nombre de Workers), `workPerEdge` (défaut 0) | `{"nodes", "edges", "workers", "partitions", "correct", "distributedMs", "sequentialMs", "reassignments", "duplicatesIgnored", "maxDegree"}` |
+| `POST /graph/master/reachability` | `nodes`, `edges`, `seed`, `source`, `target` | `{"source", "target", "reachable", "correct", "levels", "distributedMs", "reassignments"}` |
+
+Le graphe est généré à partir de la graine : même graine, même graphe. `correct` compare le résultat distribué au calcul séquentiel.
+
+### Routes d'un Worker
+
+| Route | Corps | Réponse |
+|---|---|---|
+| `POST /graph/degree` | `{"taskId", "nodes": [...], "from": [...], "to": [...], "workPerEdge"}` | `{"taskId", "nodes": [...], "degrees": [...]}` |
+| `PUT /graph/partitions/{key}` | `{"nodes": [...], "successors": [[...], ...]}` | `200` : partition gardée en mémoire |
+| `POST /graph/bfs-step` | `{"partitionKey", "frontier": [...]}` | successeurs des nœuds de la frontière, ou `404` si la partition n'est pas chargée ici |
+
+| Propriété | Défaut | Rôle |
+|---|---|---|
+| `graph.task-timeout-ms` | `5000` | délai maximum d'une tâche avant de la confier à un autre Worker |
+| `graph.worker.delay-ms` | `0` | rend ce Worker lent exprès (tests de résilience) |
+
 ## Tous les services
 
 ### `GET /actuator/health`

@@ -129,12 +129,12 @@ Guide pas à pas : [`docs/guide-partie-2.md`](guide-partie-2.md). Contrat d'API 
 
 ### L5 — Master–Worker sur un graphe (partie 5)
 
-- [ ] Générateur ou chargeur de grand graphe
-- [ ] Partitionnement par nœuds (par exemple hash de l'id), chaque Worker reçoit ses nœuds et leurs listes d'adjacence
-- [ ] Calcul du degré par les Workers, agrégation par le Master sans double comptage (chaque nœud a un seul propriétaire)
-- [ ] Gestion d'un Worker en panne ou lent : timeout et réassignation, résultats idempotents par id de tâche
-- [ ] Accessibilité s → t parallélisée (BFS par niveaux distribué entre Workers)
-- [ ] Mesures de performance selon le nombre de Workers et la taille du graphe
+- [x] Générateur ou chargeur de grand graphe
+- [x] Partitionnement par nœuds (par exemple hash de l'id), chaque Worker reçoit ses nœuds et leurs listes d'adjacence
+- [x] Calcul du degré par les Workers, agrégation par le Master sans double comptage (chaque nœud a un seul propriétaire)
+- [x] Gestion d'un Worker en panne ou lent : timeout et réassignation, résultats idempotents par id de tâche
+- [x] Accessibilité s → t parallélisée (BFS par niveaux distribué entre Workers)
+- [x] Mesures de performance selon le nombre de Workers et la taille du graphe
 
 **Fini quand :** les résultats sont identiques à un calcul séquentiel de référence, y compris quand un Worker est tué en cours de calcul.
 

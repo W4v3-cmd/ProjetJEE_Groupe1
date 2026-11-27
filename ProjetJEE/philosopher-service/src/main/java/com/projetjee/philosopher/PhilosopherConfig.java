@@ -1,5 +1,9 @@
 package com.projetjee.philosopher;
 
+import com.projetjee.philosopher.graph.DegreeWorker;
+import com.projetjee.philosopher.graph.GraphMaster;
+import com.projetjee.philosopher.graph.HttpWorkerClient;
+import com.projetjee.philosopher.graph.WorkerClient;
 import com.projetjee.philosopher.token.HttpTransport;
 import org.apache.curator.framework.CuratorFramework;
 import org.apache.curator.framework.CuratorFrameworkFactory;
@@ -11,6 +15,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Executors;
@@ -92,6 +97,30 @@ public class PhilosopherConfig {
     @ConditionalOnProperty(name = "philosopher.mode", havingValue = "zookeeper")
     public Forks zooKeeperForks(CuratorFramework curator) {
         return new ZooKeeperForks(curator, leftFork(), rightFork());
+    }
+
+    // Partie 5 : chaque philosophe peut être Worker...
+    @Bean
+    public DegreeWorker degreeWorker() {
+        return new DegreeWorker();
+    }
+
+    // ...et Master : ses Workers sont les autres philosophes.
+    @Bean(destroyMethod = "close")
+    public GraphMaster graphMaster(@Value("${philosopher.peers:}") List<String> peers,
+                                  @Value("${philosopher.base-port}") int basePort,
+                                  @Value("${graph.task-timeout-ms}") long taskTimeoutMs) {
+        List<String> urls = peerUrls(peers, basePort);
+        List<WorkerClient> workers = new ArrayList<>();
+        for (int p = 0; p < urls.size(); p++) {
+            if (p != id) {
+                workers.add(new HttpWorkerClient(urls.get(p), Duration.ofMillis(taskTimeoutMs * 2)));
+            }
+        }
+        if (workers.isEmpty()) {
+            workers.add(new HttpWorkerClient(urls.get(id), Duration.ofMillis(taskTimeoutMs * 2)));   // seul à table : il travaille pour lui-même
+        }
+        return new GraphMaster(workers, taskTimeoutMs);
     }
 
     // Adresses des philosophes : philosopher.peers si elle est donnée, sinon localhost:8081, 8082...
