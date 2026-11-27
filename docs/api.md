@@ -139,16 +139,41 @@ Le philosophe `p` demande la fourchette `id`. Pas de corps.
 
 Le philosophe `p` rend la fourchette `id`. Pas de corps.
 
-| Code            | Cas                                                                 |
-|-----------------|---------------------------------------------------------------------|
-| `200 OK`        | **toujours**, même si `p` ne tenait pas la fourchette (naïf)        |
-| `404 Not Found` | `id` inexistant                                                     |
+| Code            | Cas                                                                                   |
+|-----------------|---------------------------------------------------------------------------------------|
+| `200 OK`        | fourchette rendue. Version naïve : **toujours**, même si `p` ne la tenait pas          |
+| `403 Forbidden` | version verrouillée (`supervisor.locking=true`) : `p` ne tient pas cette fourchette    |
+| `404 Not Found` | `id` inexistant                                                                       |
 
-### Configuration du philosophe (partie 2)
+### `POST /forks/pair/acquire?left={l}&right={r}&philosopherId={p}`
+
+**Parties 3.1 et 3.2.** Le philosophe `p` demande ses deux fourchettes en une seule requête. Le superviseur vérifie `l` et `r`, puis réserve les deux ou refuse.
+
+| Code            | Cas                                         |
+|-----------------|---------------------------------------------|
+| `200 OK`        | les deux fourchettes sont attribuées à `p`  |
+| `409 Conflict`  | au moins une est prise, rien n'est modifié  |
+| `404 Not Found` | `l` ou `r` inexistant                       |
+
+Sans verrou (3.1), la vérification et la réservation ne sont pas atomiques : deux requêtes simultanées peuvent obtenir la même fourchette. Avec verrou (3.2), elles forment une section critique.
+
+### `POST /forks/pair/release?left={l}&right={r}&philosopherId={p}`
+
+Rend les deux fourchettes. Mêmes codes que `release` : `200`, ou `403` en version verrouillée si `p` ne les tient pas toutes les deux.
+
+### Configuration du superviseur
+
+| Propriété            | Défaut  | Rôle                                                              |
+|----------------------|---------|-------------------------------------------------------------------|
+| `forks.count`        | `5`     | nombre de fourchettes                                             |
+| `supervisor.locking` | `false` | `false` = version naïve (2 et 3.1), `true` = avec verrou (3.2)    |
+
+### Configuration du philosophe (parties 2 et 3)
 
 | Propriété           | Défaut                  | Rôle                                                   |
 |---------------------|-------------------------|--------------------------------------------------------|
-| `philosopher.mode`  | `free`                  | `free` = partie 1, `supervised` = partie 2             |
+| `philosopher.mode`  | `free`                  | `free` = partie 1, `supervised` = partie 2, `pair` = parties 3.1 et 3.2 |
+| `philosopher.retry-delay-ms` | `100`          | délai avant de redemander une fourchette refusée       |
 | `philosopher.count` | `5`                     | nombre de philosophes, pour calculer la fourchette droite |
 | `supervisor.url`    | `http://localhost:8090` | adresse du `supervisor-service`                        |
 

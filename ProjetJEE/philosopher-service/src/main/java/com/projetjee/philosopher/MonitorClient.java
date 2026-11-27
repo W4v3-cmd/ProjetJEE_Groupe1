@@ -16,7 +16,7 @@ public class MonitorClient {
     private final RestClient restClient;
 
     public MonitorClient(@Value("${monitor.url}") String monitorUrl) {
-        this.restClient = RestClient.builder().baseUrl(monitorUrl).build();
+        this.restClient = Http.builder(monitorUrl).build();
     }
 
     public void send(Event event) {

@@ -14,15 +14,17 @@ public class Philosopher implements Runnable {
 
     private final int id;
     private final MonitorClient monitor;
+    private final Forks forks;
     private final long minDurationMs;
     private final long maxDurationMs;
 
     // Horloge logique locale. Seul le thread du philosophe la modifie, un long suffit.
     private long clock = 0;
 
-    public Philosopher(int id, MonitorClient monitor, long minDurationMs, long maxDurationMs) {
+    public Philosopher(int id, MonitorClient monitor, Forks forks, long minDurationMs, long maxDurationMs) {
         this.id = id;
         this.monitor = monitor;
+        this.forks = forks;
         this.minDurationMs = minDurationMs;
         this.maxDurationMs = maxDurationMs;
     }
@@ -39,12 +41,16 @@ public class Philosopher implements Runnable {
     }
 
     // Un tour complet : penser, avoir faim, manger.
+    // DONE est envoyé avant de rendre les fourchettes : l'intervalle EATING -> DONE est donc
+    // entièrement compris dans la période où le philosophe les tient (utile pour vérifier l'exclusion mutuelle).
     void cycle() throws InterruptedException {
         pause();              // penser
         emit(EventType.HUNGRY);
+        forks.take();         // attendre ses deux fourchettes
         emit(EventType.EATING);
         pause();              // manger
         emit(EventType.DONE);
+        forks.putDown();
     }
 
     private void emit(EventType type) {

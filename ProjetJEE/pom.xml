@@ -21,6 +21,7 @@
 		<module>common</module>
 		<module>monitor-service</module>
 		<module>philosopher-service</module>
+		<module>supervisor-service</module>
 	</modules>
 
 	<properties>
