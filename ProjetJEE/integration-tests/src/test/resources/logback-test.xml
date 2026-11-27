@@ -1,0 +1,13 @@
+<configuration>
+    <!-- Les services démarrés pendant les tests sont bavards : on ne garde que les avertissements. -->
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{HH:mm:ss.SSS} %-5level %logger{20} - %msg%n</pattern>
+        </encoder>
+    </appender>
+    <root level="WARN">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+    <logger name="com.projetjee.philosopher.MonitorClient" level="ERROR"/>
+    <logger name="com.projetjee.philosopher.SupervisorClient" level="ERROR"/>
+</configuration>

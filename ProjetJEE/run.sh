@@ -25,7 +25,7 @@ mkdir -p logs
 
 trap 'echo "Arrêt..."; kill $(jobs -p) 2>/dev/null; exit 0' INT TERM
 
-"$JAVA" -jar monitor-service/target/monitor-service-$VERSION.jar > logs/monitor.log 2>&1 &
+"$JAVA" -jar monitor-service/target/monitor-service-$VERSION-exec.jar > logs/monitor.log 2>&1 &
 echo "Moniteur lancé : http://localhost:8080"
 
 PHILOSOPHER_MODE=$MODE
@@ -33,7 +33,7 @@ case $MODE in
     supervised|pair|pair-locked)
         LOCKING=false
         [ "$MODE" = "pair-locked" ] && LOCKING=true && PHILOSOPHER_MODE=pair
-        "$JAVA" -jar supervisor-service/target/supervisor-service-$VERSION.jar \
+        "$JAVA" -jar supervisor-service/target/supervisor-service-$VERSION-exec.jar \
             --forks.count=$N --supervisor.locking=$LOCKING > logs/supervisor.log 2>&1 &
         echo "Superviseur lancé : http://localhost:8090/forks (verrou : $LOCKING)"
         ;;
@@ -46,7 +46,7 @@ esac
 sleep 3   # laisse le temps aux services de démarrer avant les philosophes
 
 for ((i = 0; i < N; i++)); do
-    "$JAVA" -jar philosopher-service/target/philosopher-service-$VERSION.jar \
+    "$JAVA" -jar philosopher-service/target/philosopher-service-$VERSION-exec.jar \
         --philosopher.id=$i --server.port=$((8081 + i)) \
         --philosopher.count=$N --philosopher.mode=$PHILOSOPHER_MODE \
         "${EXTRA_ARGS[@]}" > logs/philosopher-$i.log 2>&1 &

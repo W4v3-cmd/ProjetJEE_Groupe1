@@ -23,6 +23,7 @@
 		<module>philosopher-service</module>
 		<module>supervisor-service</module>
 		<module>zookeeper-dev</module>
+		<module>integration-tests</module>
 	</modules>
 
 	<properties>

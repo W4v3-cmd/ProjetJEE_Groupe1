@@ -37,7 +37,7 @@ Propriétés lues au démarrage (`application.properties`, surchargeables en lig
 Lancer le philosophe n°2 :
 
 ```bash
-java -jar philosopher-service/target/philosopher-service-0.0.1-SNAPSHOT.jar \
+java -jar philosopher-service/target/philosopher-service-0.0.1-SNAPSHOT-exec.jar \
      --philosopher.id=2 --server.port=8083
 ```
 

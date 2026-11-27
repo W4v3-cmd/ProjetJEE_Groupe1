@@ -63,10 +63,14 @@
 
 	<build>
 		<plugins>
-			<!-- Fabrique un jar exécutable (java -jar) et permet spring-boot:run -->
+			<!-- Fabrique un jar exécutable (java -jar ...-exec.jar) et permet spring-boot:run.
+			     Le classifier "exec" garde aussi le jar normal, utilisé par le module integration-tests. -->
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
+				<configuration>
+					<classifier>exec</classifier>
+				</configuration>
 			</plugin>
 		</plugins>
 	</build>
