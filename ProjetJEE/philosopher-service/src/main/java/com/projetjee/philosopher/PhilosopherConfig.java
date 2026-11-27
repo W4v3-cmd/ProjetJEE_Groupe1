@@ -1,9 +1,16 @@
 package com.projetjee.philosopher;
 
+import com.projetjee.philosopher.token.HttpTransport;
+import com.projetjee.philosopher.token.TokenForks;
+import com.projetjee.philosopher.token.TokenNode;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.Executors;
 
 // Choisit la façon d'obtenir les fourchettes selon philosopher.mode (une par partie de l'énoncé).
 @Configuration
@@ -44,6 +51,41 @@ public class PhilosopherConfig {
     @ConditionalOnProperty(name = "philosopher.mode", havingValue = "pair")
     public Forks pairForks(SupervisorClient supervisor) {
         return new PairForks(id, leftFork(), rightFork(), supervisor, retryDelayMs);
+    }
+
+    // Partie 3.3
+    @Bean
+    @ConditionalOnProperty(name = "philosopher.mode", havingValue = "token")
+    public TokenNode tokenNode(@Value("${philosopher.peers:}") List<String> peers,
+                               @Value("${philosopher.base-port}") int basePort,
+                               @Value("${philosopher.token.resend-delay-ms}") long resendDelayMs) {
+        List<String> urls = peerUrls(peers, basePort);
+        List<Integer> others = new ArrayList<>();
+        for (int p = 0; p < count; p++) {
+            if (p != id) {
+                others.add(p);
+            }
+        }
+        return new TokenNode(id, leftFork(), others, new HttpTransport(urls),
+                Executors.newScheduledThreadPool(2), resendDelayMs);
+    }
+
+    @Bean
+    @ConditionalOnProperty(name = "philosopher.mode", havingValue = "token")
+    public Forks tokenForks(TokenNode node) {
+        return new TokenForks(node, leftFork(), rightFork());
+    }
+
+    // Adresses des philosophes : philosopher.peers si elle est donnée, sinon localhost:8081, 8082...
+    List<String> peerUrls(List<String> peers, int basePort) {
+        if (peers.size() == count) {
+            return peers;
+        }
+        List<String> urls = new ArrayList<>();
+        for (int p = 0; p < count; p++) {
+            urls.add("http://localhost:" + (basePort + p));
+        }
+        return urls;
     }
 
     // Fourchette gauche du philosophe i = i, fourchette droite = (i + 1) % N

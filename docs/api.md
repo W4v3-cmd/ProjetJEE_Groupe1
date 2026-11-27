@@ -172,10 +172,29 @@ Rend les deux fourchettes. Mêmes codes que `release` : `200`, ou `403` en versi
 
 | Propriété           | Défaut                  | Rôle                                                   |
 |---------------------|-------------------------|--------------------------------------------------------|
-| `philosopher.mode`  | `free`                  | `free` = partie 1, `supervised` = partie 2, `pair` = parties 3.1 et 3.2 |
+| `philosopher.mode`  | `free`                  | `free` = partie 1, `supervised` = partie 2, `pair` = parties 3.1 et 3.2, `token` = partie 3.3 |
 | `philosopher.retry-delay-ms` | `100`          | délai avant de redemander une fourchette refusée       |
 | `philosopher.count` | `5`                     | nombre de philosophes, pour calculer la fourchette droite |
 | `supervisor.url`    | `http://localhost:8090` | adresse du `supervisor-service`                        |
+
+## philosopher-service : protocole par jetons
+
+**Partie 3.3**, actif seulement avec `philosopher.mode=token`. Les philosophes s'envoient ces messages directement, sans superviseur. Conception détaillée : [conception-jetons.md](conception-jetons.md).
+
+| Route | Corps | Rôle |
+|---|---|---|
+| `POST /token/request` | `{"philosopherId": 2, "timestamp": 14, "firstFork": 2, "secondFork": 3}` | demande diffusée à tous |
+| `POST /token/release` | `{"philosopherId": 2, "requestTimestamp": 14, "clock": 20}` | fin de repas diffusée à tous |
+| `POST /token/transfer` | `{"forkId": 3, "seq": 7, "from": 4, "clock": 18}` | envoi d'un jeton à un seul philosophe |
+| `GET /token/state` | | état courant : horloge, jetons détenus, file des demandes (pour déboguer) |
+
+Toutes les routes `POST` répondent `200` une fois le message pris en compte. Sans cette réponse, l'expéditeur réessaie.
+
+| Propriété | Défaut | Rôle |
+|---|---|---|
+| `philosopher.peers` | vide | adresses des philosophes dans l'ordre des id, séparées par des virgules |
+| `philosopher.base-port` | `8081` | si `peers` est vide : philosophe `i` = `http://localhost:<base-port + i>` |
+| `philosopher.token.resend-delay-ms` | `200` | délai entre deux renvois d'un message |
 
 ## Tous les services
 

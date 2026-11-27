@@ -6,6 +6,7 @@
 #   ./run.sh 5 supervised      partie 2 : superviseur naïf, fourchettes une par une
 #   ./run.sh 5 pair            partie 3.1 : les deux fourchettes d'un coup, sans verrou
 #   ./run.sh 5 pair-locked     partie 3.2 : les deux fourchettes d'un coup, avec verrou
+#   ./run.sh 5 token           partie 3.3 : protocole distribué par jetons, sans superviseur
 #
 # Exemple pour provoquer vite l'interblocage de la partie 2 :
 #   ./run.sh 5 supervised --philosopher.min-duration-ms=0 --philosopher.max-duration-ms=20
