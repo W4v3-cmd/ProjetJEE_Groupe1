@@ -87,43 +87,43 @@ Chaque lot a un responsable unique, des tâches à cocher et un critère de fin 
 
 Guide pas à pas : [`docs/guide-partie-2.md`](guide-partie-2.md). Contrat d'API déjà figé : [`docs/api.md`](api.md#supervisor-service).
 
-- [ ] Étapes 1–3 : `supervisor-service` (`ForkTable` naïf + `ForkController`)
-- [ ] Étape 4 : `SupervisorClient` côté philosophe
-- [ ] Étape 5 : interface `Forks` (`NoForks` / `SupervisedForks`) branchée dans `Philosopher`, partie 1 toujours fonctionnelle
-- [ ] Étape 6 : `./run.sh 5 supervised`
-- [ ] Étape 7 : jeu de tests qui prouve les 5 failles (interblocage, double attribution, libération par un non-détenteur, aucun contrôle de cohérence, superviseur indisponible)
-- [ ] Étape 8 : interblocage observé en vrai, avec capture
-- [ ] Étape 9 : `docs/rapport/partie-2.md`
+- [x] Étapes 1–3 : `supervisor-service` (`ForkTable` naïf + `ForkController`)
+- [x] Étape 4 : `SupervisorClient` côté philosophe
+- [x] Étape 5 : interface `Forks` (`NoForks` / `SupervisedForks`) branchée dans `Philosopher`, partie 1 toujours fonctionnelle
+- [x] Étape 6 : `./run.sh 5 supervised`
+- [x] Étape 7 : jeu de tests qui prouve les 5 failles (interblocage, double attribution, libération par un non-détenteur, aucun contrôle de cohérence, superviseur indisponible)
+- [x] Étape 8 : interblocage observé en vrai, avec capture
+- [x] Étape 9 : `docs/rapport/partie-2.md`
 
 **Fini quand :** chaque faille listée est reproduite par un test, et la partie 1 fonctionne toujours.
 
 ### L3 — Section critique et verrou (partie 3.1–3.2)
 
-- [ ] Endpoint de demande atomique des deux fourchettes Fᵢ et Fᵢ₊₁
-- [ ] 3.1 sans verrou : test de concurrence (`ExecutorService` + `CountDownLatch`) qui montre une double attribution
-- [ ] 3.2 avec verrou : `synchronized` ou `ReentrantLock` sur la vérification + réservation
-- [ ] Comparer un verrou global et un verrou par fourchette (risque d'interblocage, ordre d'acquisition)
-- [ ] Le même test de concurrence passe désormais 1000 fois de suite
+- [x] Endpoint de demande atomique des deux fourchettes Fᵢ et Fᵢ₊₁
+- [x] 3.1 sans verrou : test de concurrence (`ExecutorService` + `CountDownLatch`) qui montre une double attribution
+- [x] 3.2 avec verrou : `synchronized` ou `ReentrantLock` sur la vérification + réservation
+- [x] Comparer un verrou global et un verrou par fourchette (risque d'interblocage, ordre d'acquisition)
+- [x] Le même test de concurrence passe désormais 1000 fois de suite
 
 **Fini quand :** le test échoue sans verrou et réussit avec.
 
 ### L4 — Protocole distribué par jetons (partie 3.3), le lot le plus lourd
 
-- [ ] Conception écrite d'abord : règle d'attribution des 2 fourchettes, horloge de Lamport, file des demandes, règle de transfert de jeton (par exemple inspirée de Ricart–Agrawala ou de Suzuki–Kasami)
-- [ ] Diffusion `POST /requests` à tous les pairs, avec id et horodatage
-- [ ] Réception et mémorisation des demandes, priorité par (horloge, id)
-- [ ] Transfert de jeton `POST /tokens/{forkId}` et section critique locale thread-safe
-- [ ] Timeouts et retransmission des demandes perdues
-- [ ] Preuve informelle : exclusion mutuelle, absence d'interblocage (ordre total), absence de famine (équité par horodatage)
-- [ ] Traces d'exécution envoyées au moniteur et analysées
+- [x] Conception écrite d'abord : règle d'attribution des 2 fourchettes, horloge de Lamport, file des demandes, règle de transfert de jeton (par exemple inspirée de Ricart–Agrawala ou de Suzuki–Kasami)
+- [x] Diffusion `POST /requests` à tous les pairs, avec id et horodatage
+- [x] Réception et mémorisation des demandes, priorité par (horloge, id)
+- [x] Transfert de jeton `POST /tokens/{forkId}` et section critique locale thread-safe
+- [x] Timeouts et retransmission des demandes perdues
+- [x] Preuve informelle : exclusion mutuelle, absence d'interblocage (ordre total), absence de famine (équité par horodatage)
+- [x] Traces d'exécution envoyées au moniteur et analysées
 
 **Fini quand :** avec 5 philosophes ou plus en concurrence pendant 10 minutes, aucune fourchette n'est détenue par deux philosophes à la fois et chaque philosophe mange.
 
 ### L4b — ZooKeeper (partie 3.4)
 
-- [ ] ZooKeeper via Docker, client Apache Curator
-- [ ] Une fourchette = un `InterProcessMutex` ; acquisition dans un ordre global pour éviter l'interblocage
-- [ ] Comparaison avec L4 : latence, nombre de messages, tolérance aux pannes, complexité du code
+- [x] ZooKeeper via Docker, client Apache Curator
+- [x] Une fourchette = un `InterProcessMutex` ; acquisition dans un ordre global pour éviter l'interblocage
+- [x] Comparaison avec L4 : latence, nombre de messages, tolérance aux pannes, complexité du code
 
 **Fini quand :** le profil ZooKeeper tourne avec les mêmes tests de concurrence que L4 et le tableau comparatif est rédigé.
 

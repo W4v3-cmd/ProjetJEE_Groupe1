@@ -172,7 +172,7 @@ Rend les deux fourchettes. Mêmes codes que `release` : `200`, ou `403` en versi
 
 | Propriété           | Défaut                  | Rôle                                                   |
 |---------------------|-------------------------|--------------------------------------------------------|
-| `philosopher.mode`  | `free`                  | `free` = partie 1, `supervised` = partie 2, `pair` = parties 3.1 et 3.2, `token` = partie 3.3 |
+| `philosopher.mode`  | `free`                  | `free` = partie 1, `supervised` = partie 2, `pair` = parties 3.1 et 3.2, `token` = partie 3.3, `zookeeper` = partie 3.4 |
 | `philosopher.retry-delay-ms` | `100`          | délai avant de redemander une fourchette refusée       |
 | `philosopher.count` | `5`                     | nombre de philosophes, pour calculer la fourchette droite |
 | `supervisor.url`    | `http://localhost:8090` | adresse du `supervisor-service`                        |
@@ -195,6 +195,14 @@ Toutes les routes `POST` répondent `200` une fois le message pris en compte. Sa
 | `philosopher.peers` | vide | adresses des philosophes dans l'ordre des id, séparées par des virgules |
 | `philosopher.base-port` | `8081` | si `peers` est vide : philosophe `i` = `http://localhost:<base-port + i>` |
 | `philosopher.token.resend-delay-ms` | `200` | délai entre deux renvois d'un message |
+
+## Partie 3.4 : ZooKeeper
+
+Avec `philosopher.mode=zookeeper`, chaque fourchette `f` est un verrou distribué (`InterProcessMutex` de Curator) sur le chemin `/philosophes/fourchettes/f`. Il n'y a pas de route HTTP supplémentaire : tout passe par le serveur ZooKeeper.
+
+| Propriété | Défaut | Rôle |
+|---|---|---|
+| `zookeeper.connect` | `localhost:2181` | adresse du serveur ZooKeeper |
 
 ## Tous les services
 

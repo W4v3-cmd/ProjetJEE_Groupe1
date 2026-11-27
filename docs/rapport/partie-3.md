@@ -84,3 +84,37 @@ La file est bien triée par horodatage : P0 attend derrière P3, P4 et P1, qui o
 
 - Un philosophe qui tombe en panne en tenant des jetons bloque ses voisins jusqu'à son retour. Le test de coupure le montre : rien n'est perdu ni dupliqué, mais il faut attendre. Pour régénérer un jeton, il faudrait détecter la panne et se mettre d'accord entre survivants.
 - Chaque demande coûte 2 × (N − 1) messages (demande et fin de repas), plus les renvois. Ça convient pour quelques philosophes, pas pour des centaines.
+
+## 3.4 Comparaison avec ZooKeeper
+
+### Implémentation
+
+On a refait la même chose avec Apache ZooKeeper et la bibliothèque Curator. Chaque fourchette est un verrou distribué : la recette `InterProcessMutex`, sur le chemin `/philosophes/fourchettes/<numéro>`. Tout tient dans `ZooKeeperForks` (mode `zookeeper`), une soixantaine de lignes.
+
+Pour éviter l'interblocage, tout le monde prend ses deux verrous dans le même ordre : le plus petit numéro d'abord. P4, qui utilise F4 et F0, prend donc F0 puis F4. Il ne peut plus y avoir d'attente circulaire, puisque toutes les attentes vont dans le sens des numéros croissants.
+
+Pour lancer sans Docker, le module `zookeeper-dev` démarre un serveur ZooKeeper local (`./run.sh 5 zookeeper`). Les tests utilisent un serveur embarqué (`TestingServer` de Curator).
+
+### Résultats
+
+| Mesure | Jetons (3.3) | ZooKeeper (3.4) |
+|---|---|---|
+| Test 3 s, penser 0-2 ms, manger 1-3 ms (`fivePhilosophers...`) | 123 à 125 repas par philosophe | 29 à 60 repas par philosophe |
+| En vrai 30 s, durées 0-50 ms | 168 à 174 repas | 132 à 166 repas |
+| Exclusion mutuelle (tests et traces) | 0 violation | 0 violation |
+| Panne d'un philosophe qui tient des fourchettes | ses voisins attendent son retour | ses verrous disparaissent avec sa session, les autres continuent (`crashedPhilosopherReleasesItsForksAutomatically`) |
+
+### Comparaison
+
+| Critère | Jetons (notre protocole) | ZooKeeper |
+|---|---|---|
+| Architecture | totalement distribuée, aucun service central | un serveur ZooKeeper (en production, un ensemble de 3 ou 5 serveurs) |
+| Prévention de l'interblocage | priorité à la demande la plus ancienne (horloges de Lamport) | ordre global sur les fourchettes |
+| Équité | premier arrivé, premier servi pour toute la table | file d'attente équitable par verrou, mais l'ordre global défavorise P0 et P4, qui se disputent F0 en premier (29-30 repas contre 51-60 dans le test) |
+| Messages par repas | demande et fin de repas diffusées (2 × (N − 1)), plus les transferts de jetons | par verrou : créer un nœud séquentiel, lister la file, le supprimer, plus les notifications ; tout passe par le serveur |
+| Panne d'un philosophe | jetons bloqués jusqu'à son retour | nœuds éphémères supprimés à l'expiration de la session : libération automatique |
+| Panne de l'infrastructure | pas de point central | si ZooKeeper (ou sa majorité) tombe, plus personne ne mange |
+| Complexité du code | environ 250 lignes très délicates (`TokenNode`), deux bugs de vivacité trouvés par les tests | environ 60 lignes (`ZooKeeperForks`), la difficulté est cachée dans ZooKeeper |
+| Dépendances | aucune | un serveur ZooKeeper à déployer et surveiller |
+
+Notre protocole par jetons a un meilleur débit et une meilleure équité ici, et il ne dépend d'aucun service central. Mais il a été long à mettre au point, et il ne sait pas récupérer les jetons d'un philosophe en panne. ZooKeeper donne une solution correcte en quelques lignes, qui résiste à la panne d'un philosophe. En échange, il ajoute un service à exploiter, qui devient lui-même le point critique, et chaque prise de verrou est un aller-retour vers ce serveur. Pour un vrai projet, on choisirait ZooKeeper (ou un outil équivalent) plutôt que d'écrire et de prouver son propre protocole.

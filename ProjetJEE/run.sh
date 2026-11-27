@@ -7,6 +7,7 @@
 #   ./run.sh 5 pair            partie 3.1 : les deux fourchettes d'un coup, sans verrou
 #   ./run.sh 5 pair-locked     partie 3.2 : les deux fourchettes d'un coup, avec verrou
 #   ./run.sh 5 token           partie 3.3 : protocole distribué par jetons, sans superviseur
+#   ./run.sh 5 zookeeper       partie 3.4 : verrous distribués ZooKeeper (lance un ZooKeeper local)
 #
 # Exemple pour provoquer vite l'interblocage de la partie 2 :
 #   ./run.sh 5 supervised --philosopher.min-duration-ms=0 --philosopher.max-duration-ms=20
@@ -35,6 +36,10 @@ case $MODE in
         "$JAVA" -jar supervisor-service/target/supervisor-service-$VERSION.jar \
             --forks.count=$N --supervisor.locking=$LOCKING > logs/supervisor.log 2>&1 &
         echo "Superviseur lancé : http://localhost:8090/forks (verrou : $LOCKING)"
+        ;;
+    zookeeper)
+        "$JAVA" -jar zookeeper-dev/target/zookeeper-dev-$VERSION.jar 2181 > logs/zookeeper.log 2>&1 &
+        echo "ZooKeeper local lancé : localhost:2181"
         ;;
 esac
 

@@ -1,6 +1,9 @@
 package com.projetjee.philosopher;
 
 import com.projetjee.philosopher.token.HttpTransport;
+import org.apache.curator.framework.CuratorFramework;
+import org.apache.curator.framework.CuratorFrameworkFactory;
+import org.apache.curator.retry.ExponentialBackoffRetry;
 import com.projetjee.philosopher.token.TokenForks;
 import com.projetjee.philosopher.token.TokenNode;
 import org.springframework.beans.factory.annotation.Value;
@@ -74,6 +77,21 @@ public class PhilosopherConfig {
     @ConditionalOnProperty(name = "philosopher.mode", havingValue = "token")
     public Forks tokenForks(TokenNode node) {
         return new TokenForks(node, leftFork(), rightFork());
+    }
+
+    // Partie 3.4
+    @Bean(destroyMethod = "close")
+    @ConditionalOnProperty(name = "philosopher.mode", havingValue = "zookeeper")
+    public CuratorFramework curator(@Value("${zookeeper.connect}") String connect) {
+        CuratorFramework client = CuratorFrameworkFactory.newClient(connect, new ExponentialBackoffRetry(200, 5));
+        client.start();
+        return client;
+    }
+
+    @Bean
+    @ConditionalOnProperty(name = "philosopher.mode", havingValue = "zookeeper")
+    public Forks zooKeeperForks(CuratorFramework curator) {
+        return new ZooKeeperForks(curator, leftFork(), rightFork());
     }
 
     // Adresses des philosophes : philosopher.peers si elle est donnée, sinon localhost:8081, 8082...
