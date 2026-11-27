@@ -4,12 +4,15 @@ import com.projetjee.common.Event;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
+// Envoi direct au moniteur en HTTP (events.transport=http, par défaut).
 @Component
-public class MonitorClient {
+@ConditionalOnProperty(name = "events.transport", havingValue = "http", matchIfMissing = true)
+public class MonitorClient implements EventPublisher {
 
     private static final Logger log = LoggerFactory.getLogger(MonitorClient.class);
 
@@ -19,7 +22,8 @@ public class MonitorClient {
         this.restClient = Http.builder(monitorUrl).build();
     }
 
-    public void send(Event event) {
+    @Override
+    public void publish(Event event) {
         try {
             restClient.post().uri("/events").body(event).retrieve().toBodilessEntity();
         } catch (RestClientException e) {

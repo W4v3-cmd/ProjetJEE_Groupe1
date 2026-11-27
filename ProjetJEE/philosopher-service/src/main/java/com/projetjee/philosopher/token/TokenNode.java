@@ -8,8 +8,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeSet;
+import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
 
 // Partie 3.3 : la partie "protocole" d'un philosophe. Conception détaillée : docs/conception-jetons.md
@@ -18,7 +20,10 @@ import java.util.function.BooleanSupplier;
 //  - le thread du philosophe (acquire / release) ;
 //  - les threads HTTP qui reçoivent les messages des autres (onRequest / onRelease / onToken).
 // Tout l'état est donc protégé par le moniteur de l'objet (synchronized). Les envois partent
-// sur un autre thread (outbox) pour ne jamais faire un appel réseau en tenant le verrou.
+// sur d'autres threads pour ne jamais faire un appel réseau en tenant le verrou :
+//  - outbox : demandes et fins de repas ;
+//  - tokenOutbox : jetons, sur une file à part. Sinon, quand les pairs répondent lentement, les jetons
+//    attendent derrière les rediffusions de demandes et plus personne ne mange (vu en conteneurs Docker).
 public class TokenNode implements AutoCloseable {
 
     private static final Logger log = LoggerFactory.getLogger(TokenNode.class);
@@ -28,6 +33,8 @@ public class TokenNode implements AutoCloseable {
     private final List<Integer> peers;
     private final Transport transport;
     private final ScheduledExecutorService outbox;
+    private final ScheduledExecutorService tokenOutbox = Executors.newSingleThreadScheduledExecutor();
+    private final AtomicInteger requestsInFlight = new AtomicInteger();   // envois de demande pas encore terminés
     private final long resendDelayMs;
 
     private long clock = 0;                                                    // horloge de Lamport
@@ -165,7 +172,7 @@ public class TokenNode implements AutoCloseable {
                 TokenTransfer transfer = new TokenTransfer(fork, seq, id, clock);
                 int to = oldest.philosopherId();
                 log.debug("P{} envoie le jeton de F{} à P{} (seq={})", id, fork, to, seq);
-                send(() -> transport.sendToken(to, transfer), Integer.MAX_VALUE);   // un jeton ne doit jamais se perdre
+                send(tokenOutbox, () -> transport.sendToken(to, transfer), Integer.MAX_VALUE);   // un jeton ne doit jamais se perdre
             }
         }
         notifyAll();
@@ -194,26 +201,41 @@ public class TokenNode implements AutoCloseable {
 
     // ---------- Envois ----------
 
+    // Une rediffusion n'est lancée que si la précédente est terminée : sinon, quand les pairs sont lents,
+    // les rediffusions s'empilent plus vite qu'elles ne partent.
     private void broadcastRequest(TokenRequest request) {
+        if (!requestsInFlight.compareAndSet(0, peers.size())) {
+            return;
+        }
         for (int peer : peers) {
-            send(() -> transport.sendRequest(peer, request), MESSAGE_ATTEMPTS);
+            outbox.execute(() -> {
+                try {
+                    transport.sendRequest(peer, request);   // perdue ? la prochaine rediffusion la renverra
+                } finally {
+                    requestsInFlight.decrementAndGet();
+                }
+            });
         }
     }
 
-    // Envoie sur le thread de l'outbox et réessaie après resendDelayMs tant que ça échoue.
     private void send(BooleanSupplier message, int attempts) {
-        if (!outbox.isShutdown()) {
-            outbox.execute(() -> attempt(message, attempts));
+        send(outbox, message, attempts);
+    }
+
+    // Envoie sur le thread donné et réessaie après resendDelayMs tant que ça échoue.
+    private void send(ScheduledExecutorService executor, BooleanSupplier message, int attempts) {
+        if (!executor.isShutdown()) {
+            executor.execute(() -> attempt(executor, message, attempts));
         }
     }
 
-    private void attempt(BooleanSupplier message, int attemptsLeft) {
-        if (outbox.isShutdown() || message.getAsBoolean()) {
+    private void attempt(ScheduledExecutorService executor, BooleanSupplier message, int attemptsLeft) {
+        if (executor.isShutdown() || message.getAsBoolean()) {
             return;
         }
         if (attemptsLeft > 1) {
             int next = attemptsLeft == Integer.MAX_VALUE ? attemptsLeft : attemptsLeft - 1;
-            outbox.schedule(() -> attempt(message, next), resendDelayMs, TimeUnit.MILLISECONDS);
+            executor.schedule(() -> attempt(executor, message, next), resendDelayMs, TimeUnit.MILLISECONDS);
         } else {
             log.warn("P{} : message abandonné après plusieurs essais", id);
         }
@@ -222,6 +244,7 @@ public class TokenNode implements AutoCloseable {
     @Override
     public void close() {
         outbox.shutdownNow();
+        tokenOutbox.shutdownNow();
     }
 
     // ---------- Pour les tests et GET /token/state ----------

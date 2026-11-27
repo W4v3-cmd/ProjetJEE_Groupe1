@@ -1,0 +1,46 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: supervisor
+spec:
+  selector: { app: supervisor }
+  ports:
+    - name: http
+      port: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: supervisor
+spec:
+  replicas: 1                  # un seul superviseur : son état (qui tient quelle fourchette) est en mémoire
+  selector:
+    matchLabels: { app: supervisor }
+  template:
+    metadata:
+      labels: { app: supervisor }
+    spec:
+      containers:
+        - name: supervisor
+          image: projetjee/supervisor-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          env:
+            - { name: FORKS_COUNT, value: "5" }
+            - { name: SUPERVISOR_LOCKING, value: "true" }
+            - { name: LOGGING_STRUCTURED_FORMAT_CONSOLE, value: "ecs" }
+            - { name: JAVA_TOOL_OPTIONS, value: "-XX:MaxRAMPercentage=70 -XX:TieredStopAtLevel=1 -XX:+UseSerialGC" }
+          startupProbe:
+            httpGet: { path: /actuator/health/liveness, port: 8080 }
+            periodSeconds: 3
+            failureThreshold: 40
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: 8080 }
+            periodSeconds: 10
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: 8080 }
+            periodSeconds: 5
+          resources:
+            requests: { memory: 256Mi, cpu: 100m }
+            limits: { memory: 384Mi }

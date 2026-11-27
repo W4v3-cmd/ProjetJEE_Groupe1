@@ -24,8 +24,10 @@ class Cluster implements AutoCloseable {
     private final List<ConfigurableApplicationContext> philosophers = new ArrayList<>();
     private ConfigurableApplicationContext monitor;
 
-    Cluster startMonitor() {
-        monitor = start(MonitorApplication.class, "server.port=" + monitorPort);
+    Cluster startMonitor(String... extra) {
+        List<String> properties = new ArrayList<>(List.of("server.port=" + monitorPort));
+        properties.addAll(List.of(extra));
+        monitor = start(MonitorApplication.class, properties.toArray(String[]::new));
         return this;
     }
 

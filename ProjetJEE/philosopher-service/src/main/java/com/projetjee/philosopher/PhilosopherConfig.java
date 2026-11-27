@@ -34,10 +34,10 @@ public class PhilosopherConfig {
     private long retryDelayMs;
 
     @Bean
-    public Philosopher philosopher(MonitorClient monitor, Forks forks,
+    public Philosopher philosopher(EventPublisher events, Forks forks,
                                    @Value("${philosopher.min-duration-ms}") long minDurationMs,
                                    @Value("${philosopher.max-duration-ms}") long maxDurationMs) {
-        return new Philosopher(id, monitor, forks, minDurationMs, maxDurationMs);
+        return new Philosopher(id, events, forks, minDurationMs, maxDurationMs);
     }
 
     // Partie 1

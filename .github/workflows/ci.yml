@@ -1,0 +1,102 @@
+# Partie 6 : chaîne CI/CD.
+#  1. build-and-test : compile et lance les 102 tests à chaque push et à chaque Pull Request
+#  2. validate-k8s   : vérifie que les manifestes Kubernetes sont valides
+#  3. docker         : sur main, construit les 3 images et les publie sur GitHub Container Registry
+#  4. deploy         : sur main, déploie sur Kubernetes si un cluster est configuré (secret KUBECONFIG)
+name: CI/CD
+
+on:
+  push:
+    branches: [main, Charly]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ProjetJEE
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Compilation et tests
+        run: ./mvnw -B verify
+      - name: Rapports de tests (gardés même en cas d'échec)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapports-de-tests
+          path: ProjetJEE/**/target/surefire-reports/
+
+  validate-k8s:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemblage des manifestes (kustomize)
+        run: kubectl kustomize ProjetJEE/deploy/k8s > k8s.yaml
+      - name: Validation des manifestes (kubeconform)
+        run: docker run --rm -v "$PWD:/work" ghcr.io/yannh/kubeconform:v0.7.0 -strict -summary /work/k8s.yaml
+
+  docker:
+    needs: [build-and-test, validate-k8s]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        module: [monitor-service, supervisor-service, philosopher-service]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Nom du registre en minuscules
+        run: echo "OWNER=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_ENV"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Construction et publication de l'image
+        uses: docker/build-push-action@v6
+        with:
+          context: ProjetJEE
+          build-args: MODULE=${{ matrix.module }}
+          push: true
+          tags: |
+            ghcr.io/${{ env.OWNER }}/projetjee-${{ matrix.module }}:latest
+            ghcr.io/${{ env.OWNER }}/projetjee-${{ matrix.module }}:${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.module }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.module }}
+
+  deploy:
+    needs: docker
+    runs-on: ubuntu-latest
+    env:
+      KUBECONFIG_DATA: ${{ secrets.KUBECONFIG }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pas de cluster configuré
+        if: env.KUBECONFIG_DATA == ''
+        run: |
+          echo "Secret KUBECONFIG absent : déploiement ignoré (les images sont publiées sur ghcr.io)."
+      - name: Déploiement sur Kubernetes
+        if: env.KUBECONFIG_DATA != ''
+        working-directory: ProjetJEE/deploy/k8s
+        run: |
+          echo "$KUBECONFIG_DATA" > "$RUNNER_TEMP/kubeconfig"
+          export KUBECONFIG="$RUNNER_TEMP/kubeconfig"
+          OWNER="${GITHUB_REPOSITORY_OWNER,,}"
+          for m in monitor-service supervisor-service philosopher-service; do
+            kustomize edit set image "projetjee/$m=ghcr.io/$OWNER/projetjee-$m:${GITHUB_SHA}"
+          done
+          kubectl apply -k .
+          kubectl -n philosophes rollout status deployment/monitor --timeout=180s
+          kubectl -n philosophes rollout status statefulset/philosopher --timeout=180s

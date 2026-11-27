@@ -14,7 +14,7 @@ class MonitorClientTest {
     void unreachableMonitorDoesNotThrow() {
         MonitorClient client = new MonitorClient("http://localhost:1"); // aucun serveur sur ce port
 
-        assertThatCode(() -> client.send(new Event(0, EventType.HUNGRY, 1, Instant.now())))
+        assertThatCode(() -> client.publish(new Event(0, EventType.HUNGRY, 1, Instant.now())))
                 .doesNotThrowAnyException();
     }
 }

@@ -1,0 +1,52 @@
+# Les philosophes sont un StatefulSet : chacun a un nom stable (philosopher-0 ... philosopher-4)
+# et une adresse DNS stable (philosopher-0.philosopher), indispensables au protocole par jetons.
+# Son numéro de philosophe vient de son numéro de pod (label apps.kubernetes.io/pod-index).
+apiVersion: v1
+kind: Service
+metadata:
+  name: philosopher
+spec:
+  clusterIP: None              # service "headless" : une adresse DNS par pod
+  selector: { app: philosopher }
+  ports:
+    - name: http
+      port: 8080
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: philosopher
+spec:
+  serviceName: philosopher
+  replicas: 5
+  podManagementPolicy: Parallel
+  selector:
+    matchLabels: { app: philosopher }
+  template:
+    metadata:
+      labels: { app: philosopher }
+    spec:
+      containers:
+        - name: philosopher
+          image: projetjee/philosopher-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef: { name: philosophers-config }
+          env:
+            - name: PHILOSOPHER_ID
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.labels['apps.kubernetes.io/pod-index']
+          startupProbe:
+            httpGet: { path: /actuator/health/liveness, port: 8080 }
+            periodSeconds: 3
+            failureThreshold: 40
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: 8080 }
+            periodSeconds: 5
+          # Pas de livenessProbe : un philosophe redémarré perd ses jetons en mémoire (voir le rapport, partie 6).
+          resources:
+            requests: { memory: 256Mi, cpu: 100m }
+            limits: { memory: 384Mi }

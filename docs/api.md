@@ -230,6 +230,29 @@ Le graphe est généré à partir de la graine : même graine, même graphe. `co
 | `graph.task-timeout-ms` | `5000` | délai maximum d'une tâche avant de la confier à un autre Worker |
 | `graph.worker.delay-ms` | `0` | rend ce Worker lent exprès (tests de résilience) |
 
+## Partie 6 : Kafka et supervision
+
+Les philosophes peuvent envoyer leurs événements au moniteur par Kafka au lieu de `POST /events`. Le message est le même JSON que pour `POST /events`, avec pour clé l'id du philosophe.
+
+| Propriété | Service | Défaut | Rôle |
+|---|---|---|---|
+| `events.transport` | philosophe | `http` | `http` = `POST /events`, `kafka` = topic Kafka |
+| `events.kafka.enabled` | moniteur | `false` | `true` = le moniteur lit aussi le topic Kafka |
+| `events.kafka.topic` | les deux | `philosopher-events` | nom du topic (3 partitions) |
+| `spring.kafka.bootstrap-servers` | les deux | `localhost:9092` | adresse de Kafka |
+
+Le moniteur prend un nouveau groupe de consommateurs à chaque démarrage et lit le topic depuis le début : après un redémarrage, il reconstruit tout son tableau de bord.
+
+Tous les services exposent :
+
+| Route | Rôle |
+|---|---|
+| `GET /actuator/health` | état général |
+| `GET /actuator/health/liveness`, `/readiness` | sondes Kubernetes |
+| `GET /actuator/prometheus` | métriques Prometheus (JVM, HTTP, et pour le moniteur `monitor_events_received`, `monitor_philosophers_eating`, `monitor_philosophers_known`) |
+
+Dans Docker et Kubernetes, toutes les propriétés se donnent en variables d'environnement : `philosopher.mode` devient `PHILOSOPHER_MODE`, et ainsi de suite.
+
 ## Tous les services
 
 ### `GET /actuator/health`

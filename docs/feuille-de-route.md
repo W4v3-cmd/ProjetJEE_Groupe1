@@ -66,7 +66,7 @@ Chaque lot a un responsable unique, des tâches à cocher et un critère de fin 
 - [x] Transformer `ProjetJEE` en projet Maven multi-modules (pom parent + modules vides)
 - [x] Créer le module `common` avec les DTO et enums partagés
 - [x] Figer les contrats d'API (section précédente) dans `docs/api.md`
-- [ ] Workflow GitHub Actions minimal : `./mvnw verify` à chaque PR (reporté en L6)
+- [x] Workflow GitHub Actions minimal : `./mvnw verify` à chaque PR (fait en L6)
 - [ ] Créer les issues et le tableau GitHub Project (optionnel, non demandé par l'énoncé)
 
 **Fini quand :** `./mvnw verify` passe en CI et chaque module démarre une application vide.
@@ -140,11 +140,11 @@ Guide pas à pas : [`docs/guide-partie-2.md`](guide-partie-2.md). Contrat d'API 
 
 ### L6 — DevOps (partie 6)
 
-- [ ] Un Dockerfile par service et un `docker-compose.yml` qui lance tout (N philosophes, moniteur, superviseur, ZooKeeper, Kafka)
-- [ ] Kafka : envoi des événements vers le moniteur en asynchrone, en remplacement ou en complément du HTTP
-- [ ] Manifests Kubernetes (Deployment / StatefulSet pour les philosophes, Service)
-- [ ] CI/CD GitHub Actions : build, tests, image Docker
-- [ ] Supervision : Actuator + health checks, logs centralisés
+- [x] Un Dockerfile par service et un `docker-compose.yml` qui lance tout (N philosophes, moniteur, superviseur, ZooKeeper, Kafka)
+- [x] Kafka : envoi des événements vers le moniteur en asynchrone, en remplacement ou en complément du HTTP
+- [x] Manifests Kubernetes (validés par kubeconform, pas encore testés sur un cluster) (Deployment / StatefulSet pour les philosophes, Service)
+- [x] CI/CD GitHub Actions (écrite et validée, pas encore exécutée sur GitHub) : build, tests, image Docker
+- [x] Supervision : Actuator + health checks, logs centralisés
 
 **Fini quand :** un nouveau clone démarre tout le système avec une seule commande documentée dans le README.
 

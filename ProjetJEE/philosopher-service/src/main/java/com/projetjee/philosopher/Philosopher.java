@@ -13,7 +13,7 @@ public class Philosopher implements Runnable {
     private static final Logger log = LoggerFactory.getLogger(Philosopher.class);
 
     private final int id;
-    private final MonitorClient monitor;
+    private final EventPublisher events;
     private final Forks forks;
     private final long minDurationMs;
     private final long maxDurationMs;
@@ -21,9 +21,9 @@ public class Philosopher implements Runnable {
     // Horloge logique locale. Seul le thread du philosophe la modifie, un long suffit.
     private long clock = 0;
 
-    public Philosopher(int id, MonitorClient monitor, Forks forks, long minDurationMs, long maxDurationMs) {
+    public Philosopher(int id, EventPublisher events, Forks forks, long minDurationMs, long maxDurationMs) {
         this.id = id;
-        this.monitor = monitor;
+        this.events = events;
         this.forks = forks;
         this.minDurationMs = minDurationMs;
         this.maxDurationMs = maxDurationMs;
@@ -56,7 +56,7 @@ public class Philosopher implements Runnable {
     private void emit(EventType type) {
         clock++; // on incrémente AVANT d'envoyer (voir docs/api.md)
         log.info("P{} {} (clock={})", id, type, clock);
-        monitor.send(new Event(id, type, clock, Instant.now()));
+        events.publish(new Event(id, type, clock, Instant.now()));
     }
 
     private void pause() throws InterruptedException {

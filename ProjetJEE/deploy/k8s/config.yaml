@@ -1,0 +1,17 @@
+# Réglages communs aux philosophes. Changer PHILOSOPHER_MODE puis "kubectl rollout restart statefulset/philosopher".
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: philosophers-config
+data:
+  PHILOSOPHER_COUNT: "5"
+  PHILOSOPHER_MODE: "token"
+  PHILOSOPHER_PEERS: "http://philosopher-0.philosopher:8080,http://philosopher-1.philosopher:8080,http://philosopher-2.philosopher:8080,http://philosopher-3.philosopher:8080,http://philosopher-4.philosopher:8080"
+  PHILOSOPHER_MIN_DURATION_MS: "200"
+  PHILOSOPHER_MAX_DURATION_MS: "1500"
+  EVENTS_TRANSPORT: "kafka"
+  SPRING_KAFKA_BOOTSTRAP_SERVERS: "kafka:9092"
+  SUPERVISOR_URL: "http://supervisor:8080"
+  ZOOKEEPER_CONNECT: "zookeeper:2181"
+  LOGGING_STRUCTURED_FORMAT_CONSOLE: "ecs"
+  JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=70 -XX:TieredStopAtLevel=1 -XX:+UseSerialGC"
