@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Random;
 
 // Graphe orienté G = (V, E) : nœuds numérotés de 0 à nodeCount - 1, arc i = (from[i] -> to[i]).
-// Contient aussi les calculs SÉQUENTIELS de référence, pour vérifier les résultats distribués.
+// On y met aussi les calculs séquentiels, qui servent de référence pour vérifier le calcul distribué.
 public record Graph(int nodeCount, int[] from, int[] to) {
 
     public int edgeCount() {

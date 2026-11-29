@@ -1,6 +1,6 @@
 package com.projetjee.supervisor;
 
-// Version NAÏVE (parties 2 et 3.1) : aucune synchronisation et aucun contrôle de cohérence.
+// Version naïve (parties 2 et 3.1) : pas de synchronisation, pas de contrôle de cohérence.
 // Le serveur web traite plusieurs requêtes en même temps avec des threads différents :
 // les méthodes ci-dessous peuvent donc s'exécuter en parallèle sur le même tableau.
 public class ForkTable {
@@ -62,8 +62,8 @@ public class ForkTable {
         return leftReleased && rightReleased;
     }
 
-    // Ne fait rien en temps normal. Les tests la redéfinissent (sleep) pour élargir
-    // la fenêtre entre la vérification et la modification, et rendre la course visible.
+    // Vide en temps normal. Les tests y mettent un sleep pour élargir la fenêtre
+    // entre la vérification et la modification, sinon la course est trop rare pour se voir.
     protected void betweenCheckAndSet() {
     }
 

@@ -10,7 +10,7 @@ import java.util.concurrent.atomic.AtomicIntegerArray;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-// Partie 3.2 : les mêmes scénarios que NaiveForkTableFlawsTest, mais avec le verrou. Les failles disparaissent.
+// Partie 3.2 : on rejoue les scénarios de NaiveForkTableFlawsTest avec le verrou, et aucune faille ne passe.
 class LockedForkTableTest {
 
     private static final int N = 5;
@@ -42,8 +42,8 @@ class LockedForkTableTest {
         assertThat(table.releaseBoth(0, 1, 0)).isTrue();
     }
 
-    // Demander les deux fourchettes d'un coup, de façon atomique, supprime l'interblocage :
-    // 5 philosophes mangent 200 fois chacun, sans jamais partager une fourchette.
+    // Les deux fourchettes demandées d'un coup, sous verrou : plus d'interblocage.
+    // 5 philosophes mangent 200 fois chacun sans jamais partager une fourchette.
     @Test
     void locked_pairRequests_noDeadlockAndMutualExclusion() throws Exception {
         ForkTable table = new LockedForkTable(N);

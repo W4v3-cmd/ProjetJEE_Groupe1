@@ -12,7 +12,7 @@ import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-// Partie 2 (et 3.1) : chaque test RÉUSSIT quand la faille de la version naïve se produit.
+// Partie 2 (et 3.1) : ces tests passent quand la faille se produit, c'est voulu.
 class NaiveForkTableFlawsTest {
 
     private static final int N = 5;
@@ -48,7 +48,7 @@ class NaiveForkTableFlawsTest {
         pool.shutdownNow();
     }
 
-    // Faille 2 : course entre "disponible ?" et "je prends" : deux philosophes obtiennent la même fourchette.
+    // Faille 2 : un autre thread passe entre "disponible ?" et "je prends", et deux philosophes ont la même fourchette.
     @Test
     void naive_sameForkGrantedTwice() throws Exception {
         int doubleGrants = 0;

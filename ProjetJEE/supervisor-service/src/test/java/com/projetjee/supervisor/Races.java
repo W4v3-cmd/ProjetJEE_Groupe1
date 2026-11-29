@@ -13,7 +13,7 @@ final class Races {
     private Races() {
     }
 
-    // Table naïve ou verrouillée dont la fenêtre "vérifier puis modifier" est élargie de 1 ms.
+    // Tables qui attendent 1 ms entre la vérification et la modification, pour provoquer la course.
     static ForkTable slowNaiveTable(int count) {
         return new ForkTable(count) {
             @Override

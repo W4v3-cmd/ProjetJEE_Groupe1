@@ -41,8 +41,8 @@ public class Philosopher implements Runnable {
     }
 
     // Un tour complet : penser, avoir faim, manger.
-    // DONE est envoyé avant de rendre les fourchettes : l'intervalle EATING -> DONE est donc
-    // entièrement compris dans la période où le philosophe les tient (utile pour vérifier l'exclusion mutuelle).
+    // DONE part avant qu'on rende les fourchettes, comme ça l'intervalle EATING -> DONE tombe toujours
+    // pendant qu'il les tient. C'est ce qu'on utilise pour vérifier l'exclusion mutuelle.
     void cycle() throws InterruptedException {
         pause();              // penser
         emit(EventType.HUNGRY);
@@ -54,7 +54,7 @@ public class Philosopher implements Runnable {
     }
 
     private void emit(EventType type) {
-        clock++; // on incrémente AVANT d'envoyer (voir docs/api.md)
+        clock++; // on incrémente avant d'envoyer (voir docs/api.md)
         log.info("P{} {} (clock={})", id, type, clock);
         events.publish(new Event(id, type, clock, Instant.now()));
     }

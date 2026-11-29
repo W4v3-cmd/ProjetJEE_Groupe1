@@ -46,7 +46,7 @@ public class GraphMaster implements AutoCloseable {
         return workers.size();
     }
 
-    // ---------- Degré de chaque nœud ----------
+    // Degré de chaque nœud
 
     public DegreeReport degrees(Graph graph, int partitions, int workPerEdge) {
         long start = System.nanoTime();
@@ -124,7 +124,7 @@ public class GraphMaster implements AutoCloseable {
         return degrees;
     }
 
-    // ---------- Accessibilité : parcours en largeur niveau par niveau ----------
+    // Accessibilité : parcours en largeur niveau par niveau
 
     // Chaque Worker garde une partition (ses nœuds et leurs successeurs). À chaque niveau, le Master envoie
     // à chaque partition les nœuds de la frontière qui lui appartiennent, en parallèle, et fusionne les successeurs.

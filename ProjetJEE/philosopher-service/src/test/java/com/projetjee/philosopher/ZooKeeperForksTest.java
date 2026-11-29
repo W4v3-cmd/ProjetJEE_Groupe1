@@ -94,8 +94,8 @@ class ZooKeeperForksTest {
         assertThat(Arrays.stream(result).boxed().toList()).allMatch(m -> m >= 20);
     }
 
-    // Différence clé avec les jetons : si un philosophe "plante" en tenant ses fourchettes, sa session ZooKeeper
-    // se ferme, ses verrous (nœuds éphémères) disparaissent, et les autres peuvent manger.
+    // Là, ZooKeeper fait mieux que nos jetons : si un philosophe plante en tenant ses fourchettes, sa session
+    // se ferme, ses verrous (nœuds éphémères) disparaissent et les autres peuvent manger.
     @Test
     void crashedPhilosopherReleasesItsForksAutomatically() throws Exception {
         CuratorFramework crashing = newClient();

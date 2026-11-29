@@ -7,7 +7,7 @@
 # Politique de redémarrage :
 #   - moniteur, Kafka, ZooKeeper, Prometheus redémarrent tout seuls (unless-stopped).
 #     Le moniteur relit tout le topic Kafka au démarrage : il retrouve son tableau de bord.
-#   - philosophes et superviseur NE redémarrent PAS automatiquement : leur état (jetons, fourchettes tenues)
+#   - philosophes et superviseur ne redémarrent pas tout seuls : leur état (jetons, fourchettes tenues)
 #     est en mémoire. Un philosophe relancé à neuf recréerait son jeton alors qu'un autre l'a peut-être,
 #     ce qui casserait l'exclusion mutuelle. Il vaut mieux une panne visible qu'un redémarrage dangereux.
 
