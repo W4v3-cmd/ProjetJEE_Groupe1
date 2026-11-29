@@ -13,6 +13,7 @@
 
 x-java-service: &java-service
   mem_limit: 320m
+  stop_grace_period: 20s        # laisse à Spring le temps de s'arrêter proprement (Kafka, requêtes en cours)
   environment: &java-env
     LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs        # logs en JSON, faciles à centraliser
     # Petits conteneurs qui démarrent tous en même temps : compilation JIT légère et ramasse-miettes série.
