@@ -202,8 +202,8 @@ void cycle() throws InterruptedException {
     forks.take();             // NOUVEAU : attendre les deux fourchettes
     emit(EventType.EATING);
     pause();                  // manger
-    forks.putDown();          // NOUVEAU
     emit(EventType.DONE);
+    forks.putDown();          // NOUVEAU : après DONE, pour que EATING -> DONE reste dans la période où il tient ses fourchettes
 }
 ```
 
@@ -211,7 +211,7 @@ Dans `PhilosopherConfig`, on crée le bon `Forks` en fonction de `philosopher.mo
 
 Pour vérifier :
 - les tests de `PhilosopherTest` passent toujours, avec `NoForks` ou un `Forks` mocké ;
-- un nouveau test, avec un `Forks` mocké et `Mockito.inOrder`, vérifie que `cycle()` appelle `take()` après HUNGRY et avant EATING, et `putDown()` avant DONE.
+- un nouveau test, avec un `Forks` mocké et `Mockito.inOrder`, vérifie que `cycle()` appelle `take()` après HUNGRY et avant EATING, et `putDown()` après DONE.
 
 ## Étape 6 : mettre à jour `run.sh`
 

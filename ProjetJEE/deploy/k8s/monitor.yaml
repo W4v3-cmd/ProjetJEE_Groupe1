@@ -1,0 +1,50 @@
+# Le moniteur garde son état en mémoire, mais il peut redémarrer sans risque :
+# il relit tout le topic Kafka et reconstruit son tableau de bord.
+apiVersion: v1
+kind: Service
+metadata:
+  name: monitor
+spec:
+  type: NodePort
+  selector: { app: monitor }
+  ports:
+    - name: http
+      port: 8080
+      nodePort: 30080          # tableau de bord : http://localhost:30080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: monitor
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: monitor }
+  template:
+    metadata:
+      labels: { app: monitor }
+    spec:
+      containers:
+        - name: monitor
+          image: projetjee/monitor-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          env:
+            - { name: EVENTS_KAFKA_ENABLED, value: "true" }
+            - { name: SPRING_KAFKA_BOOTSTRAP_SERVERS, value: "kafka:9092" }
+            - { name: LOGGING_STRUCTURED_FORMAT_CONSOLE, value: "ecs" }
+            - { name: JAVA_TOOL_OPTIONS, value: "-XX:MaxRAMPercentage=70 -XX:TieredStopAtLevel=1 -XX:+UseSerialGC" }
+          startupProbe:
+            httpGet: { path: /actuator/health/liveness, port: 8080 }
+            periodSeconds: 3
+            failureThreshold: 40
+          livenessProbe:          # ne répond plus : Kubernetes redémarre le conteneur
+            httpGet: { path: /actuator/health/liveness, port: 8080 }
+            periodSeconds: 10
+          readinessProbe:         # pas prêt : le Service ne lui envoie pas de trafic
+            httpGet: { path: /actuator/health/readiness, port: 8080 }
+            periodSeconds: 5
+          resources:
+            requests: { memory: 256Mi, cpu: 100m }
+            limits: { memory: 384Mi }

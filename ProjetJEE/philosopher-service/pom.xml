@@ -26,6 +26,21 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-webmvc</artifactId>
 		</dependency>
+		<!-- Partie 3.4 : verrous distribués avec ZooKeeper -->
+		<dependency>
+			<groupId>org.apache.curator</groupId>
+			<artifactId>curator-recipes</artifactId>
+		</dependency>
+		<!-- Partie 6 : événements envoyés de façon asynchrone par Kafka -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-kafka</artifactId>
+		</dependency>
+		<!-- Partie 6 : métriques au format Prometheus (/actuator/prometheus) -->
+		<dependency>
+			<groupId>io.micrometer</groupId>
+			<artifactId>micrometer-registry-prometheus</artifactId>
+		</dependency>
 		<!-- Health checks et métriques (partie 6) -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -40,6 +55,12 @@
 
 		<!-- Tests -->
 		<dependency>
+			<!-- Serveur ZooKeeper embarqué pour les tests de la partie 3.4 -->
+			<groupId>org.apache.curator</groupId>
+			<artifactId>curator-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-webmvc-test</artifactId>
 			<scope>test</scope>
@@ -53,10 +74,14 @@
 
 	<build>
 		<plugins>
-			<!-- Fabrique un jar exécutable (java -jar) et permet spring-boot:run -->
+			<!-- Fabrique un jar exécutable (java -jar ...-exec.jar) et permet spring-boot:run.
+			     Le classifier "exec" garde aussi le jar normal, utilisé par le module integration-tests. -->
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
+				<configuration>
+					<classifier>exec</classifier>
+				</configuration>
 			</plugin>
 		</plugins>
 	</build>

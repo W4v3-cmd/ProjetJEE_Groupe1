@@ -1,0 +1,141 @@
+# Partie 6 : tout le système en une commande.
+#   docker compose up --build              protocole par jetons (partie 3.3)
+#   MODE=pair docker compose up --build    superviseur verrouillé (partie 3.2)
+#   MODE=zookeeper docker compose up --build
+# Tableau de bord : http://localhost:8080   Prometheus : http://localhost:9090
+#
+# Politique de redémarrage :
+#   - moniteur, Kafka, ZooKeeper, Prometheus redémarrent tout seuls (unless-stopped).
+#     Le moniteur relit tout le topic Kafka au démarrage : il retrouve son tableau de bord.
+#   - philosophes et superviseur NE redémarrent PAS automatiquement : leur état (jetons, fourchettes tenues)
+#     est en mémoire. Un philosophe relancé à neuf recréerait son jeton alors qu'un autre l'a peut-être,
+#     ce qui casserait l'exclusion mutuelle. Il vaut mieux une panne visible qu'un redémarrage dangereux.
+
+x-java-service: &java-service
+  mem_limit: 320m
+  stop_grace_period: 20s        # laisse à Spring le temps de s'arrêter proprement (Kafka, requêtes en cours)
+  environment: &java-env
+    LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs        # logs en JSON, faciles à centraliser
+    # Petits conteneurs qui démarrent tous en même temps : compilation JIT légère et ramasse-miettes série.
+    # Sans ça, les 7 JVM se disputaient le processeur et mettaient 4 à 5 minutes à démarrer.
+    JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=70 -XX:TieredStopAtLevel=1 -XX:+UseSerialGC
+    SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+  healthcheck:
+    # pas de curl dans l'image : on interroge /actuator/health avec bash
+    test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /actuator/health HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+    interval: 5s
+    timeout: 3s
+    retries: 20
+
+# Les 5 philosophes utilisent la même image. Seul philosopher-0 la construit (voir plus bas) :
+# 5 constructions en parallèle de la même image se bloquaient sur le cache Maven partagé.
+x-philosopher: &philosopher
+  <<: *java-service
+  image: projetjee/philosopher-service
+  pull_policy: never
+  restart: "no"
+  depends_on:
+    kafka:
+      condition: service_healthy
+  environment: &philosopher-env
+    <<: *java-env
+    PHILOSOPHER_COUNT: 5
+    PHILOSOPHER_MODE: ${MODE:-token}
+    PHILOSOPHER_PEERS: http://philosopher-0:8080,http://philosopher-1:8080,http://philosopher-2:8080,http://philosopher-3:8080,http://philosopher-4:8080
+    PHILOSOPHER_MIN_DURATION_MS: ${MIN_MS:-200}
+    PHILOSOPHER_MAX_DURATION_MS: ${MAX_MS:-1500}
+    EVENTS_TRANSPORT: kafka
+    SUPERVISOR_URL: http://supervisor:8080
+    ZOOKEEPER_CONNECT: zookeeper:2181
+
+services:
+  kafka:
+    image: apache/kafka:3.9.1
+    restart: unless-stopped
+    mem_limit: 640m
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_HEAP_OPTS: -Xmx320m -Xms320m
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+
+  zookeeper:
+    image: zookeeper:3.9
+    restart: unless-stopped
+    mem_limit: 256m
+
+  monitor:
+    <<: *java-service
+    build:
+      context: .
+      args:
+        MODULE: monitor-service
+    image: projetjee/monitor-service
+    restart: unless-stopped
+    ports: ["8080:8080"]
+    depends_on:
+      kafka:
+        condition: service_healthy
+    environment:
+      <<: *java-env
+      EVENTS_KAFKA_ENABLED: "true"
+
+  supervisor:
+    <<: *java-service
+    build:
+      context: .
+      args:
+        MODULE: supervisor-service
+    image: projetjee/supervisor-service
+    restart: "no"
+    ports: ["8090:8080"]
+    environment:
+      <<: *java-env
+      FORKS_COUNT: 5
+      SUPERVISOR_LOCKING: ${LOCKING:-true}
+
+  philosopher-0:
+    <<: *philosopher
+    build:
+      context: .
+      args:
+        MODULE: philosopher-service
+    pull_policy: build
+    ports: ["8081:8080"]
+    environment: { <<: *philosopher-env, PHILOSOPHER_ID: 0 }
+  philosopher-1:
+    <<: *philosopher
+    ports: ["8082:8080"]
+    environment: { <<: *philosopher-env, PHILOSOPHER_ID: 1 }
+  philosopher-2:
+    <<: *philosopher
+    ports: ["8083:8080"]
+    environment: { <<: *philosopher-env, PHILOSOPHER_ID: 2 }
+  philosopher-3:
+    <<: *philosopher
+    ports: ["8084:8080"]
+    environment: { <<: *philosopher-env, PHILOSOPHER_ID: 3 }
+  philosopher-4:
+    <<: *philosopher
+    ports: ["8085:8080"]
+    environment: { <<: *philosopher-env, PHILOSOPHER_ID: 4 }
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    restart: unless-stopped
+    ports: ["9090:9090"]
+    volumes:
+      - ./deploy/prometheus.yml:/etc/prometheus/prometheus.yml:ro

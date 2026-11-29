@@ -22,12 +22,17 @@ public class EventController {
 
     @PostMapping("/events")
     public ResponseEntity<Void> receive(@RequestBody Event event) {
-        if (event.type() == null || event.philosopherId() < 0 || event.clock() < 1) {
+        if (!isValid(event)) {
             log.warn("Événement invalide rejeté : {}", event);
             return ResponseEntity.badRequest().build();
         }
         store.add(event);
         log.info("P{} {} (clock={})", event.philosopherId(), event.type(), event.clock());
         return ResponseEntity.accepted().build();
+    }
+
+    // Même règle pour les événements reçus en HTTP et par Kafka.
+    static boolean isValid(Event event) {
+        return event.type() != null && event.philosopherId() >= 0 && event.clock() >= 1;
     }
 }

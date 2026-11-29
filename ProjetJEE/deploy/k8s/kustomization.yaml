@@ -1,0 +1,15 @@
+# Partie 6 : déploiement Kubernetes.  kubectl apply -k deploy/k8s
+# Les images projetjee/* sont celles construites par "docker compose build" (Docker Desktop les partage avec Kubernetes).
+# En CI, on les remplace par celles publiées sur GitHub (section images ci-dessous, modifiable avec "kustomize edit").
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: philosophes
+resources:
+  - namespace.yaml
+  - config.yaml
+  - kafka.yaml
+  - zookeeper.yaml
+  - monitor.yaml
+  - supervisor.yaml
+  - philosophers.yaml
+  - prometheus.yaml
