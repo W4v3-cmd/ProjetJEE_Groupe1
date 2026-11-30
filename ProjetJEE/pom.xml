@@ -47,7 +47,7 @@
 		</dependencies>
 	</dependencyManagement>
 
-	<!-- Dépendances héritées par TOUS les modules : uniquement ce qui sert partout -->
+	<!-- Héritées par tous les modules, donc on ne met ici que ce qui sert partout -->
 	<dependencies>
 		<dependency>
 			<groupId>org.projectlombok</groupId>

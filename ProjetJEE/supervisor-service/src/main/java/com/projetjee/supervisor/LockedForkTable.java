@@ -3,8 +3,8 @@ package com.projetjee.supervisor;
 import java.util.Objects;
 import java.util.concurrent.locks.ReentrantLock;
 
-// Partie 3.2 : toute opération qui lit puis modifie l'état des fourchettes est une section critique.
-// Un seul thread à la fois peut y entrer, grâce au verrou.
+// Partie 3.2 : tout ce qui lit puis modifie l'état des fourchettes passe sous le même verrou,
+// donc un seul thread à la fois (section critique).
 public class LockedForkTable extends ForkTable {
 
     private final ReentrantLock lock = new ReentrantLock();

@@ -38,8 +38,8 @@ class KafkaIT {
                 "spring.kafka.consumer.auto-offset-reset=earliest"};
     }
 
-    // Le moniteur démarre 3 s APRÈS les philosophes : avec HTTP, ces événements seraient perdus.
-    // Avec Kafka, ils l'attendent dans le topic : il reçoit tout depuis clock = 1, sans trou.
+    // Le moniteur démarre 3 s après les philosophes. En HTTP, leurs premiers événements seraient perdus.
+    // Avec Kafka, ils l'attendent dans le topic et il reçoit tout depuis clock = 1.
     @Test
     void monitorStartedLateReceivesEveryEventWithoutGap() throws Exception {
         try (Cluster cluster = new Cluster()) {

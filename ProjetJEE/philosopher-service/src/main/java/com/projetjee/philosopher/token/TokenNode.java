@@ -23,7 +23,7 @@ import java.util.function.BooleanSupplier;
 // sur d'autres threads pour ne jamais faire un appel réseau en tenant le verrou :
 //  - outbox : demandes et fins de repas ;
 //  - tokenOutbox : jetons, sur une file à part. Sinon, quand les pairs répondent lentement, les jetons
-//    attendent derrière les rediffusions de demandes et plus personne ne mange (vu en conteneurs Docker).
+//    attendent derrière les rediffusions de demandes et plus personne ne mange (c'est arrivé sous Docker).
 public class TokenNode implements AutoCloseable {
 
     private static final Logger log = LoggerFactory.getLogger(TokenNode.class);
@@ -57,7 +57,7 @@ public class TokenNode implements AutoCloseable {
         lastSeq.put(ownFork, 0L);
     }
 
-    // ---------- Côté philosophe ----------
+    // Côté philosophe
 
     // Bloque jusqu'à avoir les jetons des deux fourchettes. Rediffuse la demande tant qu'elle n'est pas servie.
     public void acquire(int firstFork, int secondFork) throws InterruptedException {
@@ -113,7 +113,7 @@ public class TokenNode implements AutoCloseable {
         }
     }
 
-    // ---------- Messages reçus ----------
+    // Messages reçus
 
     public synchronized void onRequest(TokenRequest request) {
         receiveClock(request.timestamp());
@@ -156,7 +156,7 @@ public class TokenNode implements AutoCloseable {
         dispatch();
     }
 
-    // ---------- Règle de transfert (appelée avec le verrou) ----------
+    // Règle de transfert (appelée avec le verrou)
 
     // Chaque jeton va à la plus ancienne demande qui en a besoin. On ne donne rien pendant un repas.
     private void dispatch() {
@@ -199,7 +199,7 @@ public class TokenNode implements AutoCloseable {
         clock = Math.max(clock, received) + 1;
     }
 
-    // ---------- Envois ----------
+    // Envois
 
     // Une rediffusion n'est lancée que si la précédente est terminée : sinon, quand les pairs sont lents,
     // les rediffusions s'empilent plus vite qu'elles ne partent.
@@ -247,7 +247,7 @@ public class TokenNode implements AutoCloseable {
         tokenOutbox.shutdownNow();
     }
 
-    // ---------- Pour les tests et GET /token/state ----------
+    // Pour les tests et GET /token/state
 
     public synchronized long clock() {
         return clock;
